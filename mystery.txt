@@ -1,0 +1,116 @@
+---Retrieving the corresponding crime scene report
+SELECT * FROM crime_scene_report
+WHERE date = 20180115 and city = 'SQL City' and type = 'murder'
+
+Description - Security footage shows that there were 2 witnesses. The first witness lives at the last house on "Northwestern Dr". The second witness, named Annabel, lives somewhere on "Franklin Ave".
+
+---Identyfying witnesses based on the Description
+
+--- Witness 1:
+SELECT * FROM person
+WHERE address_street_name = 'Northwestern Dr'
+ORDER BY address number DESC
+LIMIT 1
+
+id	name	license_id	address_number	address_street_name	ssn
+14887	Morty Schapiro	118009	4919	Northwestern Dr	111564949
+
+
+--- Witness 2:
+SELECT * FROM person
+WHERE address_street_name = 'Franklin Ave' AND name LIKE '%Annabel%'
+
+id	name	license_id	address_number	address_street_name	ssn
+16371	Annabel Miller	490173	103	Franklin Ave	318771143
+
+
+
+
+
+--Retreiving the interwiew of witness 2
+
+SELECT i.* FROM person p
+JOIN interview i ON p.id = i.person_id
+WHERE address_street_name = 'Franklin Ave' AND name LIKE '%Annabel%'
+
+I saw the murder happen, and I recognized the killer from my gym when I was working out last week on January the 9th.
+
+
+SELECT p.id FROM person p
+JOIN get_fit_now_member m ON p.id = m.person_id 
+JOIN get_fit_now_check_in mc on m.id = mc.membership_id
+WHERE mc.check_in_date = 20180109
+
+
+--Retreiving the interview of witness 1
+
+SELECT * FROM interview
+WHERE person_id = (
+	SELECT id FROM person 
+	WHERE address_street_name = 'Northwestern Dr'
+	ORDER BY address_number DESC
+	LIMIT 1)
+
+I heard a gunshot and then saw a man run out. He had a "Get Fit Now Gym" bag. The membership number on the bag started with "48Z". Only gold members have those bags. The man got into a car with a plate that included H42W".
+
+SELECT * FROM person p
+JOIN get_fit_now_member m ON p.id = m.person_id 
+JOIN drivers_license dl on p.license_id = dl.id
+WHERE m.id LIKE '48Z%' AND m.membership_status = 'gold' AND dl.plate_number LIKE '%H42W%'
+
+
+COMBINING both The witness results:
+
+SELECT p.* FROM person p
+JOIN get_fit_now_member m ON p.id = m.person_id 
+JOIN drivers_license dl on p.license_id = dl.id
+JOIN get_fit_now_check_in mc on m.id = mc.membership_id
+WHERE m.id LIKE '48Z%' AND m.membership_status = 'gold' AND dl.plate_number LIKE '%H42W%' AND mc.check_in_date = 20180109
+
+
+Result: 
+
+67318	Jeremy Bowers	423327	530	Washington Pl, Apt 3A	871539279
+
+Checking the solution : 
+
+INSERT INTO solution VALUES (1, 'Jeremy Bowers');        
+SELECT value FROM solution;
+
+Output: 
+Congrats, you found the murderer! But wait, there's more... If you think you're up for a challenge, try querying the interview transcript of the murderer to find the real villain behind this crime. If you feel especially confident in your SQL skills, try to complete this final step with no more than 2 queries. Use this same INSERT statement with your new suspect to check your answer.
+
+
+
+Finding the real villain: 
+
+Finding the interview of the murderer
+SELECT i.* FROM interview i
+JOIN person p on i.person_id = p.id
+WHERE p.name = 'Jeremy Bowers'
+
+I was hired by a woman with a lot of money. I don't know her name but I know she's around 5'5" (65") or 5'7" (67"). She has red hair and she drives a Tesla Model S. I know that she attended the SQL Symphony Concert 3 times in December 2017.
+
+
+SELECT p.* FROM person p
+JOIN facebook_event_checkin fbe
+ON p.id = fbe.person_id
+WHERE fbe.event_name LIKE '%SQL Symphony%' AND fbe.date LIKE '201712__'
+GROUP BY fbe.person_id
+HAVING count(fbe.person_id) = 3
+INTERSECT
+SELECT p.* FROM person p 
+JOIN drivers_license dl on p.license_id = dl.id
+WHERE (height BETWEEN 65 AND 67) AND hair_color = 'red' AND car_make = 'Tesla' AND car_model = 'Model S'
+              
+
+              
+d	name	license_id	address_number	address_street_name	ssn
+99716	Miranda Priestly	202298	1883	Golden Ave	987756388
+
+
+INSERT INTO solution VALUES (1, 'Miranda Priestly');        
+SELECT value FROM solution;
+
+Congrats, you found the brains behind the murder! Everyone in SQL City hails you as the greatest SQL detective of all time. Time to break out the champagne!
+              
